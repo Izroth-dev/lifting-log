@@ -55,7 +55,14 @@ function trend(pts){ // lb per week, least squares over the last 28 days
  if(pts.length<4)return null;const end=pts[pts.length-1].x,p=pts.filter(q=>q.x>=end-28*864e5);if(p.length<4||end-p[0].x<10*864e5)return null;
  const n=p.length,mx=p.reduce((s,q)=>s+q.x,0)/n,my=p.reduce((s,q)=>s+q.y,0)/n;let t=0,b=0;p.forEach(q=>{t+=(q.x-mx)*(q.y-my);b+=(q.x-mx)**2});return t/b*7*864e5}
 // Daily targets for a lean gain. Maintenance is a rough 15 calories per lb, plus a 10% surplus.
-function macros(b,o={}){return{kcal:o.kcal||(b?Math.round(b*16.5/50)*50:null),p:o.protein||(b?Math.round(b*.9/5)*5:null)}}
+// With body fat known, maintenance comes from lean mass (Katch-McArdle, lifting about 4 days a week).
+function macros(b,o={},fat){const keep=!b?null:fat?(370+21.6*b*(1-fat/100)/2.2046)*1.5:b*15;return{kcal:o.kcal||(b?Math.round(keep*1.1/50)*50:null),p:o.protein||(b?Math.round(b*.9/5)*5:null)}}
+// Weeks until the 7-day average reaches a goal at the current rate, or null if it isn't heading there.
+function weeksTo(goal,now,rate){const d=goal-now;return rate==null||Math.abs(rate)<.1||d*rate<=0?null:Math.ceil(d/rate)}
+// Body fat check over the last 8 weeks: averages of the first and last 7 days. pts: {x,lb,fat}.
+function fatCheck(pts){const D=864e5,p=pts.filter(q=>q.fat);if(p.length<4)return null;const end=p[p.length-1].x,w=p.filter(q=>q.x>end-56*D);if(end-w[0].x<14*D)return null;
+ const av=(l,f)=>l.reduce((s,q)=>s+f(q),0)/l.length,A=w.filter(q=>q.x<w[0].x+7*D),B=w.filter(q=>q.x>end-7*D),lb=q=>q.lb,fm=q=>q.lb*q.fat/100,gain=av(B,lb)-av(A,lb),fat=av(B,fm)-av(A,fm);
+ return{now:av(B,q=>q.fat),gain,fat,fast:gain>=3&&fat/gain>.6}}
 // Weekly gain wanted is 0.25 to 0.5% of bodyweight. Returns the calorie change to offer.
 function adjust(rate,b){if(rate==null||!b)return null;const lo=b*.0025,hi=b*.005;return{lo,hi,by:rate<lo*.9?150:rate>hi*1.2?-150:0}}
 // ---- Adaptive schedule. Days are 'YYYY-MM-DD' strings. At most 4 workouts in any 7 days,
@@ -66,4 +73,4 @@ const isDue=(k,on,off)=>{if(off.has(k)||on.has(addDay(k,-1))&&on.has(addDay(k,-2
 function upcoming(today,trained,off,next,days){const on=new Set(trained),out={};let L=next;for(let i=0;i<days;i++){const k=addDay(today,i);if(on.has(k)||!isDue(k,on,off))continue;on.add(k);out[k]=L;L=nextDay(L)}return out}
 // Past days that were due and had no workout.
 function missed(start,today,trained,off){const on=new Set(trained),out=[];if(!start)return out;for(let k=start,i=0;k<today&&i<400;k=addDay(k,1),i++)if(!on.has(k)&&isDue(k,on,off))out.push(k);return out}
-if(typeof module!=='undefined')module.exports={suggest,plates,specOf,weekOf,nextDay,isDue,DAYS,phaseOf,deloadW,trend,PLAN,START,macros,adjust,usable,addDay,upcoming,missed,step5,warmW};
+if(typeof module!=='undefined')module.exports={suggest,plates,specOf,weekOf,nextDay,isDue,DAYS,phaseOf,deloadW,trend,PLAN,START,macros,adjust,weeksTo,fatCheck,usable,addDay,upcoming,missed,step5,warmW};
