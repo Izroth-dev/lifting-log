@@ -2,4 +2,6 @@
 
 An installable workout tracker. It keeps everything on the phone, works offline, and can sync to a private repository.
 
-Exercise photos and instructions: [free-exercise-db](https://github.com/yuhonas/free-exercise-db), public domain. Body outlines: react-native-body-highlighter, MIT license (text in `anatomy.json`).
+Movement clips in `clips/`: by Goulart, from [wger](https://wger.de), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), cut to single frames and resized. These files stay under that license.
+
+Exercise photos: [free-exercise-db](https://github.com/yuhonas/free-exercise-db), public domain. Body outlines: react-native-body-highlighter, MIT license (text in `anatomy.json`).

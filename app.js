@@ -73,7 +73,7 @@ function barbell(w){const b=set().bar,p=plates(w??b,b);if(!p)return'';let g='';
  return`<svg viewBox="50 8 260 104" role="img" aria-label="${side}"><rect x="106" y="56.5" width="148" height="7" fill="#e9e4e1"/>${g}</svg><p>${side}${p.rest?` <small>(${fmt(p.rest)} lb can't be matched)</small>`:''}</p>`}
 // Photos are packed by muscle group in pics/ and fetched the first time a group is shown.
 const PIC={};const loadPics=g=>PIC[g]??=fetch('pics/'+g.replaceAll(' ','-')+'.json').then(r=>r.json()).catch(()=>{delete PIC[g];return{}});
-new MutationObserver(()=>document.querySelectorAll('img[data-p]').forEach(async i=>{const{p,k}=i.dataset;i.removeAttribute('data-p');const u=(await loadPics(exo(p).group))[p]?.[k];if(u)i.src=u;else i.closest('.demo')?.classList.add('err')})).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(()=>document.querySelectorAll('img[data-p]').forEach(async i=>{const{p,k}=i.dataset;i.removeAttribute('data-p');const u=(await loadPics(exo(p).group))[p]?.[k];if(u)i.src=u})).observe(document.body,{childList:true,subtree:true});
 const thumb=id=>`<button class="thumb" data-a="how" data-id="${esc(id)}" aria-label="How to do ${esc(exo(id).name)}"><img data-p="${esc(id)}" data-k="1" alt=""></button>`;
 
 // ---- calendar
@@ -192,7 +192,7 @@ function more(){const s=set(),P=prog(),G=goals(),fld=(k,l,v)=>`<div><label for="
  <div class="sec"><h2>Sync and coach</h2>${syncBox()}</div>
  <div class="sec"><h2>Targets and gear</h2><div class="two">${fld('kcal','Calories a day',G.kcal)}${fld('protein','Protein, g a day',G.p)}${fld('goal','Goal weight, lb',s.goal)}${fld('milestone','Checkpoint weight, lb',s.milestone)}${fld('restMain','Rest, main lift (sec)',s.restMain)}${fld('restAcc','Rest, other lifts (sec)',s.restAcc)}${fld('restLift','Rest between lifts (sec)',s.restLift)}${fld('restWarm','Rest, warm-up (sec)',s.restWarm)}${fld('bar','Bar weight, lb',s.bar)}</div></div>
  <div class="sec"><h2>Phone</h2><p>${awake===true?'Your screen stays awake during workouts.':awake===false?'This phone won’t let the page keep the screen on. During workouts, set Auto-Lock to 5 minutes in iPhone Settings, Display & Brightness.':'Start a workout and this will say whether the screen can stay awake.'}</p><p class="m">The rest timer beeps only while the app is on screen, and not when the phone is on silent.</p></div>
- <div class="sec"><h2>Your data</h2><p class="m">Saved on this phone${APP.synced?', and backed up to your private GitHub log':' only, until you connect it'}.</p><button data-a="backup">Download a backup</button><p id="bmsg" class="m" role="status"></p><p class="m">Exercise photos and instructions: free-exercise-db, public domain. Body outlines: react-native-body-highlighter, MIT license.</p></div></div>`}
+ <div class="sec"><h2>Your data</h2><p class="m">Saved on this phone${APP.synced?', and backed up to your private GitHub log':' only, until you connect it'}.</p><button data-a="backup">Download a backup</button><p id="bmsg" class="m" role="status"></p><p class="m">Movement clips: Goulart, from <a href="https://wger.de" target="_blank" rel="noopener">wger</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, cut to single frames. Videos belong to their YouTube channels. Photos: free-exercise-db, public domain. Body outlines: react-native-body-highlighter, MIT license.</p></div></div>`}
 
 // ---- how-to card: moving photos, muscle map, cues
 const cap=l=>l.map((x,i)=>i?x:x[0].toUpperCase()+x.slice(1)).join(', ');
@@ -200,13 +200,18 @@ const FIB={chest:12,'upper back':20,lats:62,obliques:45,'front delts':75,'rear d
 function body(x){if(!ANAT)return'<p class="m">The muscle map didn’t load. Reopen the app to try again.</p>';const on=l=>l.flatMap(m=>m==='side delts'?['front delts','rear delts']:[m]),M=on(x.main),B=on(x.also);
  const fig=(k,vb,l)=>`<figure><svg viewBox="${vb}" aria-hidden="true"><defs>${[...new Set([90,...Object.values(FIB)])].map(d=>`<pattern id="f${k}${d}" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(${d})"><path d="M0 4.5H9" stroke="#fff" stroke-width="1.6" opacity=".38"/></pattern>`).join('')}</defs><path class="skin" d="${ANAT[k].outline}"/>${ANAT[k].parts.map(([m,d])=>{const c=M.includes(m)?'main':B.includes(m)?'also':/hair/.test(m)?'hair':/head|hands|feet|ankles|knees/.test(m)?'skin2':'mus';return`<path class="${c}" d="${d}"/>${c==='main'||c==='also'||c==='mus'?`<path d="${d}" fill="url(#f${k}${FIB[m]??90})"/>`:''}`}).join('')}</svg><figcaption>${l}</figcaption></figure>`;
  return`<div class="body">${fig('F','40 80 650 1290','Front')}${fig('B','764 80 650 1290','Back')}</div>`}
-// Play swaps the two photos on a timer, so it also works with the phone's Reduce Motion setting on.
-const flip=e=>{e.className=e.className.includes('p1')?'demo p2':'demo p1'};setInterval(()=>{const e=$('.demo[data-play]');if(e)flip(e)},1300);
-const howCard=x=>{const m=sheet.mode2||(matchMedia('(prefers-reduced-motion:reduce)').matches?'1':'play');const pic=(k,alt)=>`<img data-p="${esc(x.id)}" data-k="${k}" alt="${alt}">`;return`<div class="demo ${m==='2'?'p2':'p1'}" ${m==='play'?'data-play':''}>${pic(0,esc(x.name)+', position 1')}${pic(1,esc(x.name)+', position 2')}</div>
- <div class="seg"><button data-a="demo" data-m="1" aria-pressed="${m==='1'}">${pic(0,'')}Position 1</button><button data-a="demo" data-m="2" aria-pressed="${m==='2'}">${pic(1,'')}Position 2</button><button data-a="demo" data-m="play" aria-pressed="${m==='play'}"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><path d="M6 3v18l15-9z" fill="currentColor"/></svg>Play</button></div>
- <div class="plate"><h3>Muscles worked</h3>${body(x)}<p><i class="sw main"></i><b>Main:</b> ${esc(cap(x.main))}</p>${x.also.length?`<p><i class="sw also"></i><b>Also working:</b> ${esc(cap(x.also))}</p>`:''}</div>
- <div><h3>Do this</h3><p>${esc(x.do)}.</p></div><div><h3>Avoid</h3><p>${esc(x.avoid)}.</p></div><div><h3>Step by step</h3><ol>${x.how.map(h=>`<li>${esc(h)}</li>`).join('')}</ol></div>
- <a class="yt" href="https://www.youtube.com/results?search_query=${encodeURIComponent(x.name+' proper form short')}" target="_blank" rel="noopener">Find a video on YouTube</a>`};
+// Lifts with x.clip have 9 frames of one real rep (start to end) in clips/. Play runs them forward and back.
+// The rest show a short YouTube demo above their start and end photos.
+const CLIP={};const loadClip=id=>CLIP[id]??=fetch('clips/'+id+'.json').then(r=>r.json()).catch(()=>{delete CLIP[id];return null});
+const STOPS=[['0','Start'],['4','Middle'],['8','End']];let fr=0,step=1;
+async function fillClip(x){const F=await loadClip(x.id),e=$('.demo[data-clip]');if(!e||sheet?.id!==x.id)return;if(!F){e.classList.add('err');return}
+ e.innerHTML=F.map((u,i)=>`<img src="${u}" alt="${esc(x.name)}, step ${i+1} of 9">`).join('');document.querySelectorAll('.seg img').forEach(m=>m.src=F[m.dataset.f]);fr=0;step=1;frame(sheet.mode2==='play'||!sheet.mode2?0:+sheet.mode2)}
+const frame=n=>{fr=n;document.querySelectorAll('.demo[data-clip] img').forEach((m,i)=>m.classList.toggle('on',i===n))};
+let hold=0;setInterval(()=>{if(!$('.demo[data-play] img')||hold-->0)return;frame(fr+step);if(fr===8||fr===0){step=fr?-1:1;hold=4}},110);
+const howCard=x=>{const m=sheet.mode2||'play',pic=(k,alt)=>`<img data-p="${esc(x.id)}" data-k="${k}" alt="${alt}">`;if(x.clip)setTimeout(()=>fillClip(x));
+ return`${x.clip?`<div class="demo" data-clip ${m==='play'?'data-play':''}></div><div class="seg">${STOPS.map(([k,l])=>`<button data-a="demo" data-m="${k}" aria-pressed="${m===k}"><img data-f="${k}" alt="">${l}</button>`).join('')}<button data-a="demo" data-m="play" aria-pressed="${m==='play'}"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M6 3v18l15-9z" fill="currentColor"/></svg>Play</button></div>`
+ :`${x.yt&&navigator.onLine?`<iframe class="vid" src="https://www.youtube-nocookie.com/embed/${esc(x.yt)}?autoplay=1&mute=1&loop=1&playlist=${esc(x.yt)}&playsinline=1&rel=0" title="${esc(x.name)} video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`:'<p class="m">The video needs a connection.</p>'}<div class="duo"><figure>${pic(0,esc(x.name)+', start')}<figcaption>Start</figcaption></figure><figure>${pic(1,esc(x.name)+', end')}<figcaption>End</figcaption></figure></div>`}
+ <div class="plate"><h3>Muscles worked</h3>${body(x)}<p><i class="sw main"></i><b>Main:</b> ${esc(cap(x.main))}</p>${x.also.length?`<p><i class="sw also"></i><b>Also working:</b> ${esc(cap(x.also))}</p>`:''}</div>`};
 
 // ---- sheets
 function drawSheet(){const g=$('#dlg');if(!sheet){if(g.open)g.close();return}let t='',b='';const k=sheet;
@@ -280,7 +285,7 @@ const A={
  // Pull a later lift up to the front of the unfinished ones. The waiting lift follows it.
  move(d){const s=active(),j=+d.i,f=firstOpen(s),nm=exo(s.entries[j].ex).name;edS(s.id,x=>{x.entries.forEach(o=>delete o.open);const[e]=x.entries.splice(j,1);x.entries.splice(Math.min(f,j),0,e)});S.ei=Math.min(f,j);if(R&&R.took==null){R.kind='lift';R.name=nm;R.ei=-1;saveR()}sheet=null;drawSheet();scrollTo(0,0)},
  skip(d){const n=edS(active().id,x=>{x.entries[d.i].skip=true});S.ei=Math.max(0,firstOpen(n));sheet=null;drawSheet();scrollTo(0,0)},
- demo(d){sheet.mode2=d.m;const e=$('.demo');if(d.m==='play'){e.dataset.play='';flip(e)}else{delete e.dataset.play;e.className='demo p'+d.m}document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===d.m));return 1},
+ demo(d){sheet.mode2=d.m;const e=$('.demo');if(d.m==='play'){e.dataset.play='';step=fr===8?-1:1}else{delete e.dataset.play;frame(+d.m)}document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===d.m));return 1},
  how(d){show({t:'how',id:d.id});return 1},close(){sheet=null;drawSheet()},
  swap(){show({t:'pick',mode:'swap',ex:active().entries[S.ei].ex});return 1},add(){show({t:'pick',mode:'add'});return 1},
  keep(d){sheet.keep=d.v;drawSheet();return 1},
