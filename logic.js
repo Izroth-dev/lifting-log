@@ -29,6 +29,12 @@ const round5=x=>Math.round(x/5)*5;
 const step5=(w,n)=>Math.max(0,n>0?Math.floor(w/5)*5+5*n:Math.ceil(w/5)*5+5*n);
 // Warm-ups load without the 2.5s: the bar plus 5, 10 or bigger plates on each side.
 const warmW=w=>Math.max(45,45+Math.round((w-45)/10)*10);
+// Warm-up sets before a lift: up to three for a main lift, one light set for the rest. w null means "pick something light".
+function warmups(w,type,main){
+ if(type==='bw')return[{w:0,r:main?3:5}];
+ if(w==null)return[{w:type==='bb'?45:null,r:10}];
+ if(type==='bb'){const st=main?[[45,10],[warmW(w*.5),5],[warmW(w*.75),3]]:[[warmW(w*.6),8]],seen=new Set;const o=st.filter(([x])=>x<w&&!seen.has(x)&&seen.add(x)).map(([x,r])=>({w:x,r}));return o.length?o:[{w:45,r:5}]}
+ const o=(main?[[.5,8],[.75,4]]:[[.6,8]]).map(([p,r])=>({w:Math.max(5,round5(w*p)),r})).filter((x,i,l)=>x.w<w&&(!i||x.w>l[0].w));return o}
 const deloadW=(w,type)=>w==null?null:type==='bb'?Math.max(45,round5(w*.8)):round5(w*.8);
 // The weight used for most sets; a tie goes to the lighter one.
 function modeW(sets){const c={};sets.forEach(s=>c[s.w]=(c[s.w]||0)+1);return +Object.keys(c).sort((x,y)=>c[y]-c[x]||x-y)[0]}
@@ -73,4 +79,4 @@ const isDue=(k,on,off)=>{if(off.has(k)||on.has(addDay(k,-1))&&on.has(addDay(k,-2
 function upcoming(today,trained,off,next,days){const on=new Set(trained),out={};let L=next;for(let i=0;i<days;i++){const k=addDay(today,i);if(on.has(k)||!isDue(k,on,off))continue;on.add(k);out[k]=L;L=nextDay(L)}return out}
 // Past days that were due and had no workout.
 function missed(start,today,trained,off){const on=new Set(trained),out=[];if(!start)return out;for(let k=start,i=0;k<today&&i<400;k=addDay(k,1),i++)if(!on.has(k)&&isDue(k,on,off))out.push(k);return out}
-if(typeof module!=='undefined')module.exports={suggest,plates,specOf,weekOf,nextDay,isDue,DAYS,phaseOf,deloadW,trend,PLAN,START,macros,adjust,weeksTo,fatCheck,usable,addDay,upcoming,missed,step5,warmW};
+if(typeof module!=='undefined')module.exports={suggest,plates,specOf,weekOf,nextDay,isDue,DAYS,phaseOf,deloadW,trend,PLAN,START,macros,adjust,weeksTo,fatCheck,usable,addDay,upcoming,missed,step5,warmW,warmups};
