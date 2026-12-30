@@ -32,7 +32,12 @@ addEventListener('online',sync);document.addEventListener('visibilitychange',()=
 // ---- reminders
 const b64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const canPush=()=>'serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window;
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+// Updates install by themselves: check on every open, then reload once the new version is ready.
+// Never while something is open or being typed. Logged sets and the screen you're on are saved, so a reload keeps your place.
+if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller;let due=false;
+ const go=()=>{if(due&&!document.querySelector('dialog[open]')&&!/INPUT|SELECT/.test(document.activeElement?.tagName||'')){due=false;location.reload()}};
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had){due=true;go()}});setInterval(go,1500);
+ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{})}
 window.APP={
  get synced(){return!!cfg},get state(){return state},installed:()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,
  sync,

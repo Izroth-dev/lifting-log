@@ -202,7 +202,7 @@ function body(x){if(!ANAT)return'<p class="m">The muscle map didn’t load. Reop
  return`<div class="body">${fig('F','40 80 650 1290','Front')}${fig('B','764 80 650 1290','Back')}</div>`}
 // Lifts with x.clip have a short looping video and start, middle and end pictures in clips/.
 // The rest show a short YouTube demo above their start and end photos.
-const CLIP={};const loadClip=id=>CLIP[id]??=Promise.all([fetch('clips/'+id+'.json').then(r=>r.json()),fetch('clips/'+id+'.mp4').then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(b.type==='video/mp4'?b:new Blob([b],{type:'video/mp4'})))]).catch(()=>{delete CLIP[id];return null});
+const CLIP={};const loadClip=id=>CLIP[id]??=Promise.all([fetch('clips/'+id+'.json?3').then(r=>r.json()),fetch('clips/'+id+'.mp4?3').then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>URL.createObjectURL(b.type==='video/mp4'?b:new Blob([b],{type:'video/mp4'})))]).catch(()=>{delete CLIP[id];return null});
 const STOPS=['Start','Middle','End'];
 async function fillClip(x){const F=await loadClip(x.id),e=$('.demo');if(!e||sheet?.id!==x.id)return;if(!F){e.classList.add('err');return}
  e.innerHTML=`<video muted loop playsinline autoplay preload="auto" aria-label="${esc(x.name)} video"></video>`+F[0].map((u,i)=>`<img src="${u}" alt="${esc(x.name)}, ${STOPS[i].toLowerCase()}">`).join('');document.querySelectorAll('.seg img').forEach(m=>m.src=F[0][m.dataset.f]);const v=e.firstChild;v.muted=true;v.onerror=()=>{if(v.isConnected){v.remove();e.dataset.novideo='';pose0()}};v.src=F[1];pose(sheet.mode2||'play')}
