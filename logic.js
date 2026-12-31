@@ -100,4 +100,12 @@ const isDue=(k,on,off)=>{if(off.has(k)||on.has(addDay(k,-1))&&on.has(addDay(k,-2
 function upcoming(today,trained,off,next,days){const on=new Set(trained),out={};let L=next;for(let i=0;i<days;i++){const k=addDay(today,i);if(on.has(k)||!isDue(k,on,off))continue;on.add(k);out[k]=L;L=nextDay(L)}return out}
 // Past days that were due and had no workout.
 function missed(start,today,trained,off){const on=new Set(trained),out=[];if(!start)return out;for(let k=start,i=0;k<today&&i<400;k=addDay(k,1),i++)if(!on.has(k)&&isDue(k,on,off))out.push(k);return out}
-if(typeof module!=='undefined')module.exports={PF_REPS,PF_SETS,CARDIO,pfHold,memo,aim,nextAim,repsAt,MOVES,PRE,suggest,plates,specOf,weekOf,nextDay,isDue,DAYS,phaseOf,deloadW,trend,PLAN,START,macros,adjust,weeksTo,fatCheck,usable,addDay,upcoming,missed,step5,warmW,warmups};
+// Cardio days: rest days only, never two in a row, at most `per` in any 7 days. Easy when a leg day comes next.
+// plan: upcoming workouts {day:letter}. trained: days with a workout. did: days with cardio logged.
+function cardioDays(today,plan,trained,did,off,days,per=CARDIO){const on=new Set(did),lift=new Set(trained),out={};
+ for(let i=0;i<days;i++){const k=addDay(today,i),easy='AC'.includes(plan[addDay(k,1)]||'-');if(on.has(k)){out[k]={easy};continue}if(plan[k]||lift.has(k)||off.has(k)||on.has(addDay(k,-1)))continue;let c=0;for(let j=1;j<7;j++)if(on.has(addDay(k,-j)))c++;if(c<per){on.add(k);out[k]={easy}}}return out}
+// Calories to eat back for moderate cardio.
+const cardioKcal=min=>Math.round((min||0)*6.5/50)*50;
+// True when a lift's strength (oldest first) has dropped two workouts in a row by more than 2% each time.
+const slipping=y=>{const n=y.length;return n>=3&&y[n-1]<y[n-2]*.98&&y[n-2]<y[n-3]*.98};
+if(typeof module!=='undefined')module.exports={cardioDays,cardioKcal,slipping,PF_REPS,PF_SETS,CARDIO,pfHold,memo,aim,nextAim,repsAt,MOVES,PRE,suggest,plates,specOf,weekOf,nextDay,isDue,DAYS,phaseOf,deloadW,trend,PLAN,START,macros,adjust,weeksTo,fatCheck,usable,addDay,upcoming,missed,step5,warmW,warmups};
