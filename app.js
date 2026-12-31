@@ -5,7 +5,7 @@ const ls={get(k,d){try{return JSON.parse(localStorage.getItem('lift.'+k))??d}cat
 const dkey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const pday=k=>{const[y,mo,d]=k.split('-').map(Number);return new Date(y,mo-1,d)};
 const nice=(t,o={month:'short',day:'numeric'})=>new Date(t).toLocaleDateString('en-US',o);
-const COLS=['sessions','targets','weighins','food','plan','settings'];
+const COLS=['extras','sessions','targets','weighins','food','plan','settings'];
 const srv=Object.fromEntries(COLS.map(c=>[c,{}]));let q=ls.get('queue',{}),db=null,loaded=new Set,late=false,failed=false,flushing=false;
 let ANAT=null,EX={},S={tab:'train',day:null,foodDay:dkey(),lift:'squat',lifting:false,ei:0,f:{},...ls.get('ui',{})};S.foodDay=dkey();
 let sheet=null,armed=null,awake=null,wl=null,ac=null;
@@ -75,7 +75,7 @@ function barbell(w){const b=set().bar,p=plates(w??b,b);if(!p)return'';let g='';
  return`<svg viewBox="50 8 260 104" role="img" aria-label="${side}"><rect x="106" y="56.5" width="148" height="7" fill="#e9e4e1"/>${g}</svg><p>${side}${p.rest?` <small>(${fmt(p.rest)} lb can't be matched)</small>`:''}</p>`}
 // Photos are packed by muscle group in pics/ and fetched the first time a group is shown.
 const PIC={};const loadPics=g=>PIC[g]??=fetch('pics/'+g.replaceAll(' ','-')+'.json').then(r=>r.json()).catch(()=>{delete PIC[g];return{}});
-new MutationObserver(()=>{document.querySelectorAll('img[data-st]').forEach(async i=>{const[p,k]=i.dataset.st.split('.');i.removeAttribute('data-st');const u=(await loadPics('stretch'))[p]?.[k];if(u)i.src=u});document.querySelectorAll('img[data-p]').forEach(async i=>{const{p,k}=i.dataset;i.removeAttribute('data-p');const u=(await loadPics(exo(p).group))[p]?.[k];if(u)i.src=u})}).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(()=>{document.querySelectorAll('img[data-st]').forEach(async i=>{const[p,k]=i.dataset.st.split('.');i.removeAttribute('data-st');const u=(await loadPics('stretch-2'))[p]?.[k];if(u)i.src=u});document.querySelectorAll('img[data-p]').forEach(async i=>{const{p,k}=i.dataset;i.removeAttribute('data-p');const u=(await loadPics(exo(p).group))[p]?.[k];if(u)i.src=u})}).observe(document.body,{childList:true,subtree:true});
 const thumb=id=>`<button class="thumb" data-a="how" data-id="${esc(id)}" aria-label="How to do ${esc(exo(id).name)}"><img data-p="${esc(id)}" data-k="1" alt=""></button>`;
 
 // ---- calendar
@@ -91,6 +91,12 @@ function calendar(){const C=sched(),b=new Date();b.setDate(1);b.setMonth(b.getMo
  <p class="m">Red is done, outlined is planned. Tap a day to see the workout or say you can't train.</p></div>
  ${gap>=14?`<div class="sec"><div class="note"><p><b>It's been ${gap} days since your last workout.</b> Ease back in with lighter weeks first.</p><button class="go" style="margin-top:10px" data-a="week" data-w="1">Go back to ramp-back week 1</button></div></div>`:''}
  <div class="sec"><h2>Next up</h2>${C.miss.length&&C.miss[C.miss.length-1]===addDay(C.t,-1)&&!C.by[C.t]?'<p class="note">You missed yesterday, so everything moved back. Nothing was skipped.</p>':''}<div>${next.map(k=>`<button class="set" data-a="cday" data-k="${k}"><b>${DAYS[C.plan[k]]}</b><span class="m">${dayName(k)}</span></button>`).join('')||'<p class="m">Nothing planned.</p>'}</div><p class="m">Aims for 4 workouts in any 7 days, with no more than 2 days in a row. Miss one and it stays next in line. Train on a rest day and the plan adjusts to that too.</p></div></div>`}
+// Daily and weekly extras, saved per day in extras/ as {pf: sets done, cardio: minutes}
+const extra=k=>all('extras')[k]||{};
+const pfDays=()=>Object.values(all('extras')).filter(x=>x?.pf).length;
+function extras(){const t=dkey(),x=extra(t),wk=Array.from({length:7},(_,i)=>addDay(t,-i)),n=wk.filter(k=>extra(k).cardio).length;
+ return`<div class="sec"><h2>Extras</h2><div class="ex"><div class="g" style="flex:1"><h3>Pelvic floor</h3><small>${Math.min(x.pf||0,99)} of ${PF_SETS} sets today, about 1 minute each</small></div><button data-a="pf">${(x.pf||0)>=PF_SETS?'Do more':'Start'}</button></div>
+ <div class="ex"><div class="g" style="flex:1"><h3>Cardio</h3><small>${n} of ${CARDIO} in the last 7 days. 20 to 30 minutes, breathing hard but able to talk. Rest days are best.</small></div><button data-a="cardio">${x.cardio?x.cardio+' min':'Log'}</button></div></div>`}
 function train(){const P=prog(),C=sched(),act=active(),rev=done().filter(s=>s.status==='review').pop(),d=S.day||P.next,sl=plan(d),f=sl[0],t=target(f.ex),ty=exo(f.ex).type,dl=P.phase==='deload',W=dl?deloadW(t.w,ty):t.w;
  return`<div class="hero"><div class="wrap"><p><b>${schedLine(C)}</b><br>Week ${P.wk} of 13, ${PH[P.phase].name.toLowerCase()}</p><h1>${DAYS[d]}</h1>
  ${ty==='bb'?barbell(W):''}<div class="row"><div class="g"><div class="num">${W==null||ty==='bw'&&!W?'':fmt(W)}<span>${esc(exo(f.ex).name)}</span></div></div></div>
@@ -99,7 +105,7 @@ function train(){const P=prog(),C=sched(),act=active(),rev=done().filter(s=>s.st
  ${P.over?`<div class="sec note"><h3>Block finished</h3><p>That's all 13 weeks. Start the next block at week 4, or ask Claude to review your log first.</p><button data-a="week" data-w="4">Start next block</button></div>`:''}
  <div class="sec"><div class="two" role="group" aria-label="Where are you training?">${[['gym','At the gym'],['home','At home']].map(([p,n])=>`<button data-a="place" data-p="${p}" aria-pressed="${place()===p}" style="${place()===p?'background:var(--solid);color:var(--on)':''}">${n}</button>`).join('')}</div>${place()==='home'?'<p class="m">Uses your rack and barbell, bench, pull-up and dip station, and dumbbells. Lifting alone? Set the rack’s safety bars for squat and bench.</p>':''}<div class="row"><h2 class="g">Today's lifts</h2><select id="day" data-c="day" aria-label="Workout day" style="width:auto;max-width:190px">${Object.keys(DAYS).map(k=>`<option value="${k}" ${k===d?'selected':''}>${k===P.next?'Next: ':''}${DAYS[k]}</option>`).join('')}</select></div>
  <div>${sl.map(s=>{const e=exo(s.ex),p=goalSpec(s,P.phase),g=target(s.ex),w=dl?deloadW(g.w,e.type):g.w;return`<div class="ex">${thumb(s.ex)}<div class="g" style="flex:1"><h3>${esc(e.name)}</h3><small>${p.sets} sets of ${p.lo}–${p.hi}, ${p.left} left</small></div><div class="w">${wlabel(w,e.type)}</div></div>`}).join('')}</div>
- <p class="m">“${PH[P.phase].ml} left” means stop when you could still do ${PH[P.phase].ml} more good reps. Each workout starts with about 3 minutes of warm-up stretches.</p></div></div>`}
+ <p class="m">“${PH[P.phase].ml} left” means stop when you could still do ${PH[P.phase].ml} more good reps. Each workout starts with about 3 minutes of warm-up stretches.</p></div>${extras()}</div>`}
 
 function draft(s,i){const e=s.entries[i],l=e.sets[e.sets.length-1],k=s.id+i+e.ex+e.sets.length;
  if(S.f.k!==k)S.f={...S.f,k,w:fmt(l?l.w:e.w??(exo(e.ex).type==='bb'?set().bar:exo(e.ex).type==='bw'?0:5)),r:String(l?nextAim(l,e.spec):e.aim??Math.round((e.spec.lo+e.spec.hi)/2)),m:'0',l:null};return S.f}
@@ -236,6 +242,8 @@ function drawSheet(){const g=$('#dlg');if(!sheet){if(g.open)g.close();return}let
  if(k.t==='cday'){const C=sched(),w=C.by[k.k],p=C.plan[k.k],o=C.off.has(k.k),past=k.k<C.t;t=nice(pday(k.k),{weekday:'long',month:'short',day:'numeric'});
   b=w?w.map(s=>`<button class="set" data-a="open" data-id="${s.id}"><b>${DAYS[s.day]}</b><span class="m">${s.entries.reduce((n,e)=>n+e.sets.length,0)} sets, open</span></button>`).join(''):past?`<p>${C.miss.includes(k.k)?'A workout was due and none was logged. It moved to the next open day.':'No workout.'}</p>`:p?`<h3>${DAYS[p]}</h3><ul style="margin:8px 0;padding-left:20px">${plan(p).map(x=>`<li>${esc(exo(x.ex).name)}</li>`).join('')}</ul>${k.k===C.t?'<button class="go" data-a="calgo">Go to today’s workout</button>':''}`:`<p>${o?'You said you can’t train this day.':'Rest day. You can still train if you want, and the plan will adjust.'}</p>`;
   if(!past&&!w)b+=`<button style="width:100%" data-a="block" data-k="${k.k}">${o?'I can train this day':'I can’t train this day'}</button>`}
+ if(k.t==='pf'){const h=pfHold(pfDays());t='Pelvic floor';b=`<div class="pf ${k.on?(k.sq?'sq':''):''}"><b id="pfw">${k.on?(k.sq?'Squeeze':'Relax'):'Ready'}</b><span id="pfn">${k.on?`${k.i+1} of ${PF_REPS}`:`${PF_REPS} squeezes, ${h} seconds each`}</span></div><p>Squeeze like you’re stopping your pee, then let go all the way. Keep breathing, and keep your stomach, thighs and butt loose.</p><button class="go" data-a="pfgo">${k.on?'Stop':'Start'}</button>`}
+ if(k.t==='cardio'){const c=extra(dkey()).cardio;t='Cardio today';b=`<p>A fast walk uphill, a jog, a bike or a swim all count.</p><div class="two">${[20,25,30,40].map(n=>`<button data-a="cmin" data-n="${n}" aria-pressed="${c===n}">${n} min</button>`).join('')}</div>${c?'<button data-a="cmin" data-n="0" style="width:100%">Remove</button>':''}`}
  if(k.t==='lock'){const s=active(),f=s?firstOpen(s):-1;if(f<0){sheet=null;return drawSheet()}const o=s.entries[f],on=esc(exo(o.ex).name),left=o.spec.sets-o.sets.length;t=exo(s.entries[k.i].ex).name+' is locked';b=`<p>Finish ${on} first. ${left} ${left>1?'sets':'set'} to go.</p><button class="go" data-a="ei" data-i="${f}">Back to ${on}</button><button data-a="move" data-i="${k.i}" style="width:100%">${place()==='home'?'Do this one first':on+' is taken, do this one now'}</button><button data-a="station" data-i="${f}" style="width:100%">${place()==='home'?'See all options':on+' is taken, see all options'}</button><button data-a="skip" data-i="${f}" style="width:100%">End ${on} here and move on</button>`}
  g.innerHTML=`<div class="top"><h2>${esc(t)}</h2><button data-a="close">Close</button></div><div class="in">${b}</div>`;if(!g.open)g.showModal()}
 const plist=l=>l.map(x=>`<div class="ex">${`<img data-p="${esc(x.id)}" data-k="1" alt="" width="76" height="60" style="object-fit:cover;border-radius:6px">`}<div style="flex:1"><h3>${esc(x.name)}</h3><small>${esc(x.group)}</small></div><button data-a="pick" data-id="${x.id}">Choose</button></div>`).join('')||'<p class="m">No lifts match. Try a muscle, like “chest”.</p>';
@@ -260,6 +268,8 @@ function rest(){const e=$('#rest'),on=resting();document.querySelectorAll('[data
  e.classList.toggle('up',l<=0);e.querySelector('.t').textContent=l<=0?'+'+mmss(-l):mmss(l);e.querySelector('.g').textContent=(l<=0?'Over. ':'')+(R.kind==='lift'?'Next: '+R.name:l<=0?'Go lift':R.kind==='warm'?'Warm-up rest':'Rest')+(R.added?`, ${R.added} s added`:'');
  if(l<=0&&!rung){rung=true;beep()}}
 setInterval(rest,250);
+// Paces the squeezes: hold, then relax for the same time.
+setInterval(()=>{const k=sheet;if(k?.t!=='pf'||!k.on||Date.now()<k.next)return;if(k.sq){k.sq=false}else{k.i++;k.sq=true;if(k.i>=PF_REPS){const d=dkey(),x=extra(d);put('extras/'+d,{...x,pf:(x.pf||0)+1});sheet={t:'pf'};beep();drawSheet();return render()}}k.next=Date.now()+k.h*1000;drawSheet()},100);
 function beep(n=3){try{for(let i=0;i<n;i++){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.3;o.frequency.value=880;g.gain.setValueAtTime(.4,t);g.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.23)}}catch{}}
 async function stay(){try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}if(wl&&!wl.released)return;try{wl=await navigator.wakeLock.request('screen');awake=true}catch{awake=false}}
 let shownDay=dkey();
@@ -287,6 +297,8 @@ const A={
  warm(){if(resting())return waitRest();const s=active(),i=S.ei,now=Date.now(),e=s.entries[i],l=warmSets(e),k=(e.warm||0)+1;let gap=null;if(R&&R.sid===s.id&&R.ei!==i){const est=R.took==null,took=est?Math.round((now-R.from)/1000):R.took;if(took<=3600)gap={plan:R.plan,added:R.added,took,kind:'lift',...(est?{est:true}:{})}}
   edS(s.id,x=>{x.entries[i].warm=k>=l.length?'done':k;if(gap)x.entries[i].gap=gap});stay();const plan=set().restWarm;R={sid:s.id,ei:i,from:now,end:now+plan*1000,plan,added:0,kind:'warm',name:''};rung=false;saveR();scrollTo(0,0)},
  pre(d){edS(active().id,x=>{x.pre=d.v});stay();scrollTo(0,0)},
+ pf(){show({t:'pf'});return 1},pfgo(){const h=pfHold(pfDays());if(sheet.on)sheet={t:'pf'};else{stay();sheet={t:'pf',on:true,sq:true,i:0,h,next:Date.now()+h*1000}}drawSheet();return 1},
+ cardio(){show({t:'cardio'});return 1},cmin(d){const k=dkey(),x={...extra(k)};+d.n?x.cardio=+d.n:delete x.cardio;put('extras/'+k,Object.keys(x).length?x:null);sheet=null;drawSheet()},
  nowarm(){edS(active().id,x=>{x.entries[S.ei].warm='done'});scrollTo(0,0)},
  rest(){if(!R)return 1;R.took=Math.round((Date.now()-R.from)/1000);saveR();rest();return 1},
  station(d){const i=d.i!=null?+d.i:S.ei;show({t:'station',mode:'swap',i,ex:active().entries[i].ex});S.ei=i;return 1},

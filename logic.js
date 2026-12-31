@@ -13,11 +13,13 @@ const PLAN={
  home:{
  A:[m('squat',6,10),x('dbrdl',8,12),x('calfdb',10,15),a('legraise',6,12)],
  B:[m('bench',6,10),x('bbrow',8,12),a('inclinedb',8,12),x('lateral',15,25),a('dbtri',10,20),a('hammer',10,20)],
- C:[m('deadlift',6,10),a('splitsquat',8,15),a('gobletsquat',10,15),a('calfdb',10,15),a('revcrunch',10,20)],
+ C:[m('deadlift',6,10),x('hipthrust',8,15),a('splitsquat',8,15),a('calfdb',10,15),a('revcrunch',10,20)],
  D:[m('pullup',3,8),x('dbrow',8,12),a('dbpress',10,20),a('lateralseat',15,25),a('dbcurl',10,20),a('revcrunch',10,20)]}};
 // Loosen up before lifting: moving stretches, one round. [name, how many]
-const MOVES={legswing:['Leg swings','10 each leg'],lunge3:['Lunge and reach','5 each side'],bridge:['Glute bridge','10'],airsquat:['Bodyweight squat','10'],cat:['Cat stretch','8'],armcircle:['Arm circles','10 each way'],chestopen:['Chest openers','10'],reach:['Overhead reaches','10'],scappull:['Shoulder-blade pulls','5']};
-const PRE={A:['legswing','lunge3','bridge','airsquat'],B:['armcircle','chestopen','reach'],C:['cat','legswing','bridge'],D:['armcircle','reach','scappull']};
+const MOVES={legswing:['Leg swings','10 each leg'],lunge3:['Lunge and reach','5 each side'],bridge:['Glute bridge','10'],airsquat:['Bodyweight squat','10'],cat:['Cat stretch','8'],groiner:['Hip openers','5 each side'],armcircle:['Arm circles','10 each way'],chestopen:['Chest openers','10'],reach:['Overhead reaches','10'],scappull:['Shoulder-blade pulls','5']};
+const PRE={A:['legswing','lunge3','bridge','airsquat'],B:['armcircle','chestopen','reach'],C:['cat','groiner','legswing','bridge'],D:['armcircle','reach','scappull']};
+// Extras outside the lifting. Pelvic floor: 10 squeezes, 3 sets a day; holds go from 3 to 5 seconds after 14 days of doing it.
+const PF_REPS=10,PF_SETS=3,CARDIO=2,pfHold=days=>days>=14?5:3;
 const HOME_NO=['trapbar','gluteham','backext','declinecrunch'];
 const usable=(x,place)=>place!=='home'||['bb','db','bw'].includes(x.type)&&!HOME_NO.includes(x.id);
 // Known starting weights live in the private log, not here.
@@ -98,4 +100,4 @@ const isDue=(k,on,off)=>{if(off.has(k)||on.has(addDay(k,-1))&&on.has(addDay(k,-2
 function upcoming(today,trained,off,next,days){const on=new Set(trained),out={};let L=next;for(let i=0;i<days;i++){const k=addDay(today,i);if(on.has(k)||!isDue(k,on,off))continue;on.add(k);out[k]=L;L=nextDay(L)}return out}
 // Past days that were due and had no workout.
 function missed(start,today,trained,off){const on=new Set(trained),out=[];if(!start)return out;for(let k=start,i=0;k<today&&i<400;k=addDay(k,1),i++)if(!on.has(k)&&isDue(k,on,off))out.push(k);return out}
-if(typeof module!=='undefined')module.exports={memo,aim,nextAim,repsAt,MOVES,PRE,suggest,plates,specOf,weekOf,nextDay,isDue,DAYS,phaseOf,deloadW,trend,PLAN,START,macros,adjust,weeksTo,fatCheck,usable,addDay,upcoming,missed,step5,warmW,warmups};
+if(typeof module!=='undefined')module.exports={PF_REPS,PF_SETS,CARDIO,pfHold,memo,aim,nextAim,repsAt,MOVES,PRE,suggest,plates,specOf,weekOf,nextDay,isDue,DAYS,phaseOf,deloadW,trend,PLAN,START,macros,adjust,weeksTo,fatCheck,usable,addDay,upcoming,missed,step5,warmW,warmups};
