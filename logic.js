@@ -1,17 +1,20 @@
 // Program and progression rules. Pure functions: no page or storage access.
 const DAYS={A:'Lower: squat',B:'Upper: press',C:'Lower: deadlift',D:'Upper: pull'};
-const m=(ex,lo,hi)=>({ex,lo,hi,main:true}),a=(ex,lo,hi)=>({ex,lo,hi,main:false});
+const m=(ex,lo,hi)=>({ex,lo,hi,main:true}),a=(ex,lo,hi)=>({ex,lo,hi,main:false}),x=(ex,lo,hi)=>({ex,lo,hi,main:false,plus:1});
 const PLAN={
  gym:{
  A:[m('squat',6,10),a('rdl',8,10),a('legext',10,15),a('lyingcurl',10,15),a('calfstand',10,15),a('cablecrunch',10,15)],
  B:[m('bench',6,10),a('inclinedb',8,12),a('cablerow',8,12),a('dbpress',8,12),a('lateral',12,20),a('pushdown',10,15),a('hammer',10,15)],
  C:[m('deadlift',6,8),a('legpress',8,12),a('splitsquat',8,12),a('lyingcurl',10,15),a('calfseat',10,15),a('legraise',8,15)],
  D:[m('pullup',6,10),a('dbrow',8,12),a('pulldown',8,12),a('chestpress',8,12),a('cablelateral',12,20),a('facepull',12,20),a('dbcurl',10,15),a('overheadtri',10,15),a('cablecrunch',10,15)]},
- home:{ // rack with barbell, bench, pull-up and dip station, dumbbells
- A:[m('squat',6,10),a('rdl',8,10),a('splitsquat',8,12),a('calfdb',10,15),a('legraise',8,15)],
- B:[m('bench',6,10),a('inclinedb',8,12),a('bbrow',8,12),a('dbpress',8,12),a('lateral',12,20),a('dipstri',6,12),a('hammer',10,15)],
- C:[m('deadlift',6,8),a('gobletsquat',10,15),a('revlunge',8,12),a('calfdb',10,15),a('revcrunch',10,20)],
- D:[m('pullup',6,10),a('dbrow',8,12),a('dbbench',8,12),a('lateralseat',12,20),a('reardb',12,20),a('dbcurl',10,15),a('dbtri',10,15),a('revcrunch',10,20)]}};
+ // Home: rack with barbell, bench, pull-up and dip station, dumbbells. Built from the first two workouts: at most 6 lifts,
+ // the weak or tiring lift first, extra sets (plus) for back, side delts and hamstrings, and wide rep ranges for light
+ // dumbbells, where the next pair is a big jump.
+ home:{
+ A:[m('squat',6,10),x('dbrdl',8,12),x('calfdb',10,15),a('legraise',6,12)],
+ B:[m('bench',6,10),x('bbrow',8,12),a('inclinedb',8,12),x('lateral',15,25),a('dbtri',10,20),a('hammer',10,20)],
+ C:[m('deadlift',6,10),a('splitsquat',8,15),a('gobletsquat',10,15),a('calfdb',10,15),a('revcrunch',10,20)],
+ D:[m('pullup',3,8),x('dbrow',8,12),a('dbpress',10,20),a('lateralseat',15,25),a('dbcurl',10,20),a('revcrunch',10,20)]}};
 // Loosen up before lifting: moving stretches, one round. [name, how many]
 const MOVES={legswing:['Leg swings','10 each leg'],lunge3:['Lunge and reach','5 each side'],bridge:['Glute bridge','10'],airsquat:['Bodyweight squat','10'],cat:['Cat stretch','8'],armcircle:['Arm circles','10 each way'],chestopen:['Chest openers','10'],reach:['Overhead reaches','10'],scappull:['Shoulder-blade pulls','5']};
 const PRE={A:['legswing','lunge3','bridge','airsquat'],B:['armcircle','chestopen','reach'],C:['cat','legswing','bridge'],D:['armcircle','reach','scappull']};
@@ -20,13 +23,13 @@ const usable=(x,place)=>place!=='home'||['bb','db','bw'].includes(x.type)&&!HOME
 // Known starting weights live in the private log, not here.
 const START={};
 const PH={
- ramp:{name:'Ramp back',main:3,acc:2,ml:3,al:3},
+ ramp:{name:'Ramp back',main:3,acc:2,ml:3,al:2},
  build:{name:'Build',main:4,acc:3,ml:2,al:2},
  heavy:{name:'Push hard',main:4,acc:3,ml:2,al:1},
  deload:{name:'Deload',main:2,acc:2,ml:4,al:4}};
 const phaseOf=w=>w<=3?'ramp':w<=8?'build':w<=12?'heavy':'deload';
 function specOf(slot,phase){const p=PH[phase];
- return{sets:slot.main?p.main:p.acc,lo:slot.lo,hi:slot.hi,left:slot.main?p.ml:p.al}}
+ return{sets:slot.main?p.main:p.acc+(slot.plus&&phase!=='deload'?1:0),lo:slot.lo,hi:slot.hi,left:slot.main?p.ml:p.al}}
 const round5=x=>Math.round(x/5)*5;
 // One step to the next multiple of 5, so an odd typed weight lands back on real plates and dumbbells.
 const step5=(w,n)=>Math.max(0,n>0?Math.floor(w/5)*5+5*n:Math.ceil(w/5)*5+5*n);
@@ -43,6 +46,15 @@ function warmups(w,type,main,fresh){
 const deloadW=(w,type)=>w==null?null:type==='bb'?Math.max(45,round5(w*.8)):round5(w*.8);
 // The weight used for most sets; a tie goes to the lighter one.
 function modeW(sets){const c={};sets.forEach(s=>c[s.w]=(c[s.w]||0)+1);return +Object.keys(c).sort((x,y)=>c[y]-c[x]||x-y)[0]}
+// Reps you could have done (reps + reps left), averaged over the sets at one weight.
+const canDo=sets=>{const w=modeW(sets),z=sets.filter(s=>s.w===w);return{w,rm:z.reduce((t,s)=>t+s.r+Math.min(s.l,5),0)/z.length}};
+// What to remember for next time: e is an estimated one-rep max, rm is plain reps for bodyweight.
+const memo=sets=>{const{w,rm}=canDo(sets);return w>0?{e:Math.round(w*(1+rm/30)*10)/10}:{rm:Math.round(rm*10)/10}};
+const repsAt=(t,w)=>w>0&&t.e?30*(t.e/w-1):t.rm!=null&&!w?t.rm:null;
+// The rep goal for the first set: what you can do at this weight minus the reps to leave.
+function aim(t,w,spec,type){const n=repsAt(t||{},w);return n==null?(type==='bw'?spec.lo:Math.round((spec.lo+spec.hi)/2)):Math.max(spec.lo,Math.min(spec.hi,Math.round(n-spec.left)))}
+// The next set's goal follows the last one: fewer reps if it left too few, more if it left plenty.
+const nextAim=(l,spec)=>Math.max(1,Math.min(spec.hi,l.r+(l.miss?0:Math.max(-3,Math.min(2,l.l-spec.left)))));
 function suggest(sets,spec,type,phase,known,cur){
  if(!sets.length)return null;
  if(phase==='deload')return cur==null?null:{w:cur,dir:0,why:'Deload week. Back to your normal weight next time.'};
@@ -50,7 +62,9 @@ function suggest(sets,spec,type,phase,known,cur){
  const reps=at.map(s=>s.r),left=Math.min(...at.map(s=>s.l)),lowR=Math.min(...reps),miss=at.reduce((x,s)=>x+(s.miss||0),0),avg=reps.reduce((x,y)=>x+y,0)/reps.length;
  const floor=type==='bb'?45:0,down=Math.max(floor,Math.min(step5(w,-1),round5(w*.92)));
  if(!miss&&lowR>=spec.hi&&left>=spec.left&&(find||sets.length>=spec.sets)){
-  const j=left>=spec.left+2&&w>=50?10:5;
+  const j=left>=spec.left+2&&w>=50?10:5,nw=step5(w,j/5);
+  // 10 to 15 lb is a 50% jump. Stay and add reps until the next weight is good for about 8.
+  if(type!=='bw'&&left<4&&spec.hi<30&&repsAt(memo(at),nw)<Math.min(spec.lo,8)){const hi=Math.min(30,spec.hi+5);return{w,dir:0,hi,why:`Going to ${nw} is a big jump, so build up to ${hi} reps here first.`}}
   return{w:step5(w,j/5),dir:1,why:`Every set reached ${spec.hi} reps with ${left}${left>=5?'+':''} left.`}}
  if((avg<spec.lo||(left===0&&spec.left>=2&&avg<spec.hi))&&w>floor)
   return{w:down,dir:-1,why:avg<spec.lo?`Reps came in under ${spec.lo}. Drop a little and rebuild.`:'You hit your limit, and the plan wants reps in the tank.'};
@@ -84,4 +98,4 @@ const isDue=(k,on,off)=>{if(off.has(k)||on.has(addDay(k,-1))&&on.has(addDay(k,-2
 function upcoming(today,trained,off,next,days){const on=new Set(trained),out={};let L=next;for(let i=0;i<days;i++){const k=addDay(today,i);if(on.has(k)||!isDue(k,on,off))continue;on.add(k);out[k]=L;L=nextDay(L)}return out}
 // Past days that were due and had no workout.
 function missed(start,today,trained,off){const on=new Set(trained),out=[];if(!start)return out;for(let k=start,i=0;k<today&&i<400;k=addDay(k,1),i++)if(!on.has(k)&&isDue(k,on,off))out.push(k);return out}
-if(typeof module!=='undefined')module.exports={MOVES,PRE,suggest,plates,specOf,weekOf,nextDay,isDue,DAYS,phaseOf,deloadW,trend,PLAN,START,macros,adjust,weeksTo,fatCheck,usable,addDay,upcoming,missed,step5,warmW,warmups};
+if(typeof module!=='undefined')module.exports={memo,aim,nextAim,repsAt,MOVES,PRE,suggest,plates,specOf,weekOf,nextDay,isDue,DAYS,phaseOf,deloadW,trend,PLAN,START,macros,adjust,weeksTo,fatCheck,usable,addDay,upcoming,missed,step5,warmW,warmups};

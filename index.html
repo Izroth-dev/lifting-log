@@ -16,7 +16,7 @@ button,input,select{font:inherit;color:inherit}
 button{min-height:44px;border:0;border-radius:8px;background:var(--soft);padding:8px 14px;font-weight:600;cursor:pointer;touch-action:manipulation}
 button.go{background:var(--solid);color:var(--on);width:100%;min-height:54px;font-size:18px}
 button.txt{background:none;color:var(--link);padding:8px 4px}
-button:disabled{opacity:.5}
+button:disabled,button.wait{opacity:.4}#rest.nudge{animation:nudge .4s}@keyframes nudge{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 :focus-visible{outline:3px solid #2f6fe0;outline-offset:2px}
 input,select{min-height:44px;width:100%;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 10px}
 label{display:block;font-size:14px;color:var(--mute)}small,.m{color:var(--mute);font-size:14px}
