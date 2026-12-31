@@ -6,12 +6,21 @@ const PLAN={
  A:[m('squat',6,10),a('rdl',8,10),a('legext',10,15),a('lyingcurl',10,15),a('calfstand',10,15),a('cablecrunch',10,15)],
  B:[m('bench',6,10),a('inclinedb',8,12),a('cablerow',8,12),a('dbpress',8,12),a('lateral',12,20),a('pushdown',10,15),a('hammer',10,15)],
  C:[m('deadlift',6,8),a('legpress',8,12),a('splitsquat',8,12),a('lyingcurl',10,15),a('calfseat',10,15),a('legraise',8,15)],
- D:[m('pullup',6,10),a('dbrow',8,12),a('pulldown',8,12),a('chestpress',8,12),a('cablelateral',12,20),a('facepull',12,20),a('dbcurl',10,15),a('overheadtri',10,15)]},
+ D:[m('pullup',6,10),a('dbrow',8,12),a('pulldown',8,12),a('chestpress',8,12),a('cablelateral',12,20),a('facepull',12,20),a('dbcurl',10,15),a('overheadtri',10,15),a('cablecrunch',10,15)]},
  home:{ // rack with barbell, bench, pull-up and dip station, dumbbells
  A:[m('squat',6,10),a('rdl',8,10),a('splitsquat',8,12),a('calfdb',10,15),a('legraise',8,15)],
  B:[m('bench',6,10),a('inclinedb',8,12),a('bbrow',8,12),a('dbpress',8,12),a('lateral',12,20),a('dipstri',6,12),a('hammer',10,15)],
  C:[m('deadlift',6,8),a('gobletsquat',10,15),a('revlunge',8,12),a('calfdb',10,15),a('revcrunch',10,20)],
- D:[m('pullup',6,10),a('dbrow',8,12),a('dbbench',8,12),a('lateralseat',12,20),a('reardb',12,20),a('dbcurl',10,15),a('dbtri',10,15)]}};
+ D:[m('pullup',6,10),a('dbrow',8,12),a('dbbench',8,12),a('lateralseat',12,20),a('reardb',12,20),a('dbcurl',10,15),a('dbtri',10,15),a('revcrunch',10,20)]}};
+// Loosen up before lifting: moving stretches, one round. [name, how many]
+const MOVES={legswing:['Leg swings','10 each leg'],lunge3:['Lunge and reach','5 each side'],bridge:['Glute bridge','10'],airsquat:['Bodyweight squat','10'],cat:['Cat stretch','8'],armcircle:['Arm circles','10 each way'],chestopen:['Chest openers','10'],reach:['Overhead reaches','10'],scappull:['Shoulder-blade pulls','5']};
+const PRE={A:['legswing','lunge3','bridge','airsquat'],B:['armcircle','chestopen','reach'],C:['cat','legswing','bridge'],D:['armcircle','reach','scappull']};
+// After lifting: held stretches, 2 holds of 30 seconds, on each side where there are sides. [name, has sides]
+const HOLDS={hipflex:['Hip flexor',1],quad:['Quads',1],calf:['Calves',1],ham:['Hamstrings',1],glute:['Glutes',1],chest:['Chest',0],tri:['Triceps',1],delt:['Shoulders',1],lat:['Lats',1],upback:['Upper back',0],biceps:['Biceps',0]};
+const POST={A:['hipflex','quad','calf'],B:['chest','tri','delt'],C:['ham','glute','hipflex'],D:['lat','upback','biceps']};
+const HOLD=30,SWITCH=5;
+const holds=d=>POST[d].flatMap(id=>[1,2].flatMap(n=>(HOLDS[id][1]?['Left side','Right side']:['']).map(side=>({id,n,side}))));
+const holdMin=d=>Math.round(holds(d).length*(HOLD+SWITCH)/60);
 const HOME_NO=['trapbar','gluteham','backext','declinecrunch'];
 const usable=(x,place)=>place!=='home'||['bb','db','bw'].includes(x.type)&&!HOME_NO.includes(x.id);
 // Known starting weights live in the private log, not here.
@@ -79,4 +88,4 @@ const isDue=(k,on,off)=>{if(off.has(k)||on.has(addDay(k,-1))&&on.has(addDay(k,-2
 function upcoming(today,trained,off,next,days){const on=new Set(trained),out={};let L=next;for(let i=0;i<days;i++){const k=addDay(today,i);if(on.has(k)||!isDue(k,on,off))continue;on.add(k);out[k]=L;L=nextDay(L)}return out}
 // Past days that were due and had no workout.
 function missed(start,today,trained,off){const on=new Set(trained),out=[];if(!start)return out;for(let k=start,i=0;k<today&&i<400;k=addDay(k,1),i++)if(!on.has(k)&&isDue(k,on,off))out.push(k);return out}
-if(typeof module!=='undefined')module.exports={suggest,plates,specOf,weekOf,nextDay,isDue,DAYS,phaseOf,deloadW,trend,PLAN,START,macros,adjust,weeksTo,fatCheck,usable,addDay,upcoming,missed,step5,warmW,warmups};
+if(typeof module!=='undefined')module.exports={MOVES,PRE,HOLDS,POST,HOLD,SWITCH,holds,holdMin,suggest,plates,specOf,weekOf,nextDay,isDue,DAYS,phaseOf,deloadW,trend,PLAN,START,macros,adjust,weeksTo,fatCheck,usable,addDay,upcoming,missed,step5,warmW,warmups};
